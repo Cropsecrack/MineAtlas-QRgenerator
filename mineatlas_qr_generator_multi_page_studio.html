@@ -1,0 +1,1911 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MineAtlas QR Generator — Multi-Page Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(12px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes qrPopIn {
+      0% {
+        opacity: 0;
+        transform: scale(0.94);
+      }
+      65% {
+        opacity: 1;
+        transform: scale(1.015);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    @keyframes scanSweep {
+      0% {
+        top: 8%;
+        opacity: 0;
+      }
+      15% {
+        opacity: 0.95;
+      }
+      85% {
+        opacity: 0.95;
+      }
+      100% {
+        top: 90%;
+        opacity: 0;
+      }
+    }
+
+    @keyframes floatSlow {
+      0%, 100% {
+        transform: translateY(0px);
+      }
+      50% {
+        transform: translateY(-3px);
+      }
+    }
+
+    .animate-enter {
+      animation: fadeSlideUp 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .page-view {
+      animation: fadeSlideUp 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .qr-pop {
+      animation: qrPopIn 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .scan-laser {
+      position: absolute;
+      left: 10%;
+      right: 10%;
+      height: 3px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, transparent, #6366f1, #22d3ee, #6366f1, transparent);
+      box-shadow: 0 0 14px rgba(99, 102, 241, 0.85);
+      pointer-events: none;
+      animation: scanSweep 1.6s ease-in-out infinite;
+    }
+
+    .logo-float {
+      animation: floatSlow 4s ease-in-out infinite;
+    }
+
+    .card-hover {
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease;
+    }
+    .card-hover:hover {
+      box-shadow: 0 12px 28px -12px rgba(15, 23, 42, 0.12);
+    }
+
+    .btn-spring {
+      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+    .btn-spring:hover:not(:disabled) {
+      transform: translateY(-1px);
+    }
+    .btn-spring:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .tab-panel {
+      animation: fadeSlideUp 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    #qr-canvas {
+      max-width: 100%;
+      height: auto !important;
+      display: block;
+      border-radius: 0.65rem;
+    }
+
+    .swatch-btn {
+      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.18s ease;
+    }
+    .swatch-btn:hover {
+      transform: scale(1.14);
+    }
+    .swatch-btn.active {
+      outline: 2px solid #4f46e5;
+      outline-offset: 2px;
+      transform: scale(1.08);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 min-h-screen antialiased transition-colors duration-300 selection:bg-indigo-100 selection:text-indigo-900">
+  <div class="pointer-events-none fixed inset-x-0 top-0 h-64 bg-gradient-to-b from-indigo-500/10 via-cyan-500/5 to-transparent dark:from-indigo-500/15 dark:via-cyan-500/5"></div>
+
+  <div class="relative max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-8">
+    <!-- Top Header & Page Navigation -->
+    <header class="animate-enter space-y-4 mb-6">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div class="flex items-center gap-3.5">
+          <div class="logo-float w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-600 via-indigo-500 to-cyan-500 text-white flex items-center justify-center shadow-md shadow-indigo-500/25 shrink-0">
+            <i data-lucide="compass" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-slate-900 via-indigo-900 to-indigo-600 dark:from-white dark:via-indigo-200 dark:to-cyan-300 bg-clip-text text-transparent">
+                MineAtlas QR Generator
+              </h1>
+              <span class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800">
+                Studio
+              </span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Multi-page QR workspace for content, design, batch export &amp; history.</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2.5 self-start sm:self-auto">
+          <div class="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 bg-white/90 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-full px-3 py-1.5 shadow-xs backdrop-blur-sm">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span>Client-side engine</span>
+          </div>
+          <button
+            type="button"
+            id="theme-toggle-btn"
+            class="btn-spring p-2 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-cyan-400 shadow-xs cursor-pointer"
+            title="Toggle Dark / Light Theme"
+            aria-label="Toggle Dark or Light Theme"
+          >
+            <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+            <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Page Switcher Navigation Bar -->
+      <nav class="flex items-center gap-1.5 overflow-x-auto bg-white/90 dark:bg-slate-900/90 backdrop-blur-sm border border-slate-200 dark:border-slate-800 rounded-2xl p-1.5 shadow-xs" aria-label="Primary Pages">
+        <button type="button" data-page="generator" class="page-nav-btn btn-spring inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 text-white shadow-xs shrink-0 cursor-pointer">
+          <i data-lucide="qr-code" class="w-4 h-4"></i>
+          <span>1. Generator</span>
+        </button>
+        <button type="button" data-page="studio" class="page-nav-btn btn-spring inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0 cursor-pointer">
+          <i data-lucide="palette" class="w-4 h-4"></i>
+          <span>2. Design Studio</span>
+        </button>
+        <button type="button" data-page="batch" class="page-nav-btn btn-spring inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0 cursor-pointer">
+          <i data-lucide="layers" class="w-4 h-4"></i>
+          <span>3. Batch Export</span>
+        </button>
+        <button type="button" data-page="history" class="page-nav-btn btn-spring inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0 cursor-pointer">
+          <i data-lucide="history" class="w-4 h-4"></i>
+          <span>4. History &amp; Presets</span>
+        </button>
+      </nav>
+    </header>
+
+    <!-- Main Workspace -->
+    <main id="workspace-grid" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Left Column (Pages 1 & 2) or Full Width (Pages 3 & 4) -->
+      <div id="left-col" class="lg:col-span-7 space-y-5">
+
+        <!-- PAGE 1: GENERATOR -->
+        <section id="page-generator" class="page-view space-y-5">
+          <div class="card-hover bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 sm:p-6">
+            <div class="mb-4">
+              <h2 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <i data-lucide="file-text" class="w-4 h-4 text-indigo-600 dark:text-indigo-400"></i>
+                <span>Content Builder</span>
+              </h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Choose a payload format and enter the data to encode.</p>
+            </div>
+
+            <!-- Content Mode Tabs -->
+            <div class="flex items-center gap-1 overflow-x-auto pb-2.5 mb-4 border-b border-slate-100 dark:border-slate-800" role="tablist" aria-label="QR Content Modes">
+              <button type="button" data-mode="url" class="mode-tab btn-spring inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 text-white shadow-xs shrink-0 cursor-pointer">
+                <i data-lucide="link" class="w-3.5 h-3.5"></i>
+                <span>URL / Text</span>
+              </button>
+              <button type="button" data-mode="wifi" class="mode-tab btn-spring inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0 cursor-pointer">
+                <i data-lucide="wifi" class="w-3.5 h-3.5"></i>
+                <span>Wi-Fi</span>
+              </button>
+              <button type="button" data-mode="vcard" class="mode-tab btn-spring inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0 cursor-pointer">
+                <i data-lucide="contact" class="w-3.5 h-3.5"></i>
+                <span>vCard</span>
+              </button>
+              <button type="button" data-mode="email" class="mode-tab btn-spring inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0 cursor-pointer">
+                <i data-lucide="mail" class="w-3.5 h-3.5"></i>
+                <span>Email / SMS</span>
+              </button>
+            </div>
+
+            <!-- Sub-panel: URL / Text -->
+            <div id="panel-url" class="tab-panel space-y-4">
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-2">
+                  <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Primary Text or URL</h3>
+                  <div class="flex items-center gap-3">
+                    <span id="char-count" class="text-xs text-slate-400 tabular-nums">0 chars</span>
+                    <button type="button" id="clear-btn" class="text-xs font-medium text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 transition-colors cursor-pointer">
+                      Clear
+                    </button>
+                  </div>
+                </div>
+                <textarea
+                  id="qr-input"
+                  rows="3"
+                  placeholder="https://mineatlas.io or any text, JSON, deep link..."
+                  class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all resize-y"
+                >https://mineatlas.io</textarea>
+              </div>
+
+              <!-- Subheading: Campaign Tracking -->
+              <div class="pt-2 border-t border-slate-100 dark:border-slate-800">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Campaign Tracking (Optional)</h3>
+                  <button type="button" id="utm-toggle-btn" class="inline-flex items-center gap-1.5 text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 transition-colors cursor-pointer">
+                    <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+                    <span>UTM Campaign Parameters</span>
+                  </button>
+                </div>
+                <div id="utm-panel" class="hidden mt-2.5 grid grid-cols-1 sm:grid-cols-3 gap-2.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                  <input type="text" id="utm-source" placeholder="utm_source (e.g. flyer)" class="rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                  <input type="text" id="utm-medium" placeholder="utm_medium (e.g. qr)" class="rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                  <input type="text" id="utm-campaign" placeholder="utm_campaign (e.g. launch)" class="rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                </div>
+              </div>
+
+              <!-- Subheading: Quick Examples -->
+              <div class="pt-2 border-t border-slate-100 dark:border-slate-800">
+                <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Quick Examples</h3>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button type="button" data-preset="https://mineatlas.io" class="preset-btn btn-spring text-xs px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950 hover:text-indigo-700 dark:hover:text-indigo-300 text-slate-700 dark:text-slate-300 font-medium cursor-pointer">
+                    Website URL
+                  </button>
+                  <button type="button" data-preset="WIFI:T:WPA;S:MineAtlasGuest;P:atlas2026;;" class="preset-btn btn-spring text-xs px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950 hover:text-indigo-700 dark:hover:text-indigo-300 text-slate-700 dark:text-slate-300 font-medium cursor-pointer">
+                    Wi-Fi Login
+                  </button>
+                  <button type="button" data-preset="mailto:hello@mineatlas.io?subject=Hello" class="preset-btn btn-spring text-xs px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950 hover:text-indigo-700 dark:hover:text-indigo-300 text-slate-700 dark:text-slate-300 font-medium cursor-pointer">
+                    Email
+                  </button>
+                  <button type="button" data-preset="tel:+15550199" class="preset-btn btn-spring text-xs px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950 hover:text-indigo-700 dark:hover:text-indigo-300 text-slate-700 dark:text-slate-300 font-medium cursor-pointer">
+                    Phone
+                  </button>
+                  <button type="button" data-preset="MineAtlas Check-In #402" class="preset-btn btn-spring text-xs px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950 hover:text-indigo-700 dark:hover:text-indigo-300 text-slate-700 dark:text-slate-300 font-medium cursor-pointer">
+                    Plain Text
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Sub-panel: Wi-Fi Builder -->
+            <div id="panel-wifi" class="tab-panel hidden space-y-3">
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Wi-Fi Network Credentials</h3>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label for="wifi-ssid" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Network Name (SSID)</label>
+                  <input type="text" id="wifi-ssid" value="MineAtlas_5G" placeholder="e.g. OfficeWiFi" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                </div>
+                <div>
+                  <label for="wifi-pass" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Password</label>
+                  <input type="text" id="wifi-pass" value="atlas-secure-2026" placeholder="Network password" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+                <div class="flex items-center gap-2">
+                  <label for="wifi-enc" class="text-xs font-medium text-slate-600 dark:text-slate-400">Security:</label>
+                  <select id="wifi-enc" class="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <option value="WPA" selected>WPA / WPA2 / WPA3</option>
+                    <option value="WEP">WEP</option>
+                    <option value="nopass">Open (No Password)</option>
+                  </select>
+                </div>
+                <label class="inline-flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400 cursor-pointer">
+                  <input type="checkbox" id="wifi-hidden" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+                  <span>Hidden network</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Sub-panel: vCard Builder -->
+            <div id="panel-vcard" class="tab-panel hidden space-y-3">
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Digital Contact Card (vCard 3.0)</h3>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <input type="text" id="vc-name" value="Alex Rivera" placeholder="Full Name" class="rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                <input type="text" id="vc-org" value="MineAtlas Labs" placeholder="Organization / Company" class="rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                <input type="tel" id="vc-phone" value="+1-555-0148" placeholder="Phone Number" class="rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                <input type="email" id="vc-email" value="alex@mineatlas.io" placeholder="Email Address" class="rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <input type="url" id="vc-url" value="https://mineatlas.io" placeholder="Website URL" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+
+            <!-- Sub-panel: Email -->
+            <div id="panel-email" class="tab-panel hidden space-y-3">
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Pre-filled Email Action</h3>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <input type="email" id="em-to" value="support@mineatlas.io" placeholder="Recipient email" class="rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                <input type="text" id="em-sub" value="QR Inquiry" placeholder="Subject line" class="rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <textarea id="em-body" rows="2" placeholder="Message body..." class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">Hello from MineAtlas QR Generator!</textarea>
+            </div>
+
+            <!-- Footer Row -->
+            <div class="mt-5 flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
+              <span id="type-badge" class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300">
+                <i data-lucide="link" class="w-3.5 h-3.5"></i>
+                <span>URL detected</span>
+              </span>
+              <div class="flex items-center gap-2">
+                <button type="button" data-go-page="studio" class="go-page-btn btn-spring inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer">
+                  <i data-lucide="palette" class="w-3.5 h-3.5"></i>
+                  <span>Customize Style</span>
+                </button>
+                <button type="button" id="generate-btn" class="btn-spring inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-sm cursor-pointer">
+                  <i data-lucide="bookmark-plus" class="w-4 h-4"></i>
+                  <span>Save to History</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- PAGE 2: DESIGN STUDIO -->
+        <section id="page-studio" class="page-view hidden space-y-5">
+          <div class="card-hover bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 sm:p-6 space-y-6">
+            <div class="flex items-center justify-between">
+              <div>
+                <h2 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                  <i data-lucide="palette" class="w-4 h-4 text-indigo-600 dark:text-indigo-400"></i>
+                  <span>Design Studio</span>
+                </h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Fine-tune QR geometry, branding emblems, colors &amp; print resolution.</p>
+              </div>
+              <button type="button" id="reset-style-btn" class="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 transition-colors cursor-pointer">
+                Reset defaults
+              </button>
+            </div>
+
+            <!-- Subheading 1: Matrix & Corner Geometry -->
+            <div class="space-y-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">1. Matrix &amp; Corner Geometry</h3>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <span class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">Module Shape</span>
+                  <div class="grid grid-cols-4 gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
+                    <button type="button" data-dot="square" class="dot-btn py-1.5 text-xs font-semibold rounded-lg bg-white dark:bg-slate-700 text-indigo-700 dark:text-white shadow-xs transition-all cursor-pointer">Square</button>
+                    <button type="button" data-dot="rounded" class="dot-btn py-1.5 text-xs font-semibold rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer">Round</button>
+                    <button type="button" data-dot="dots" class="dot-btn py-1.5 text-xs font-semibold rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer">Dots</button>
+                    <button type="button" data-dot="diamond" class="dot-btn py-1.5 text-xs font-semibold rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer">Gem</button>
+                  </div>
+                </div>
+                <div>
+                  <span class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">Corner Eyes</span>
+                  <div class="grid grid-cols-3 gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
+                    <button type="button" data-eye="square" class="eye-btn py-1.5 text-xs font-semibold rounded-lg bg-white dark:bg-slate-700 text-indigo-700 dark:text-white shadow-xs transition-all cursor-pointer">Square</button>
+                    <button type="button" data-eye="rounded" class="eye-btn py-1.5 text-xs font-semibold rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer">Rounded</button>
+                    <button type="button" data-eye="circle" class="eye-btn py-1.5 text-xs font-semibold rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer">Circle</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Subheading 2: Branding & Sticker Frame -->
+            <div class="space-y-3 pt-3 border-t border-slate-100 dark:border-slate-800">
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">2. Branding &amp; Sticker Frame</h3>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label for="badge-select" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">Center Logo / Badge</label>
+                  <select id="badge-select" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer">
+                    <option value="none" selected>None (Pure Matrix)</option>
+                    <option value="compass">MineAtlas Compass</option>
+                    <option value="bolt">Lightning Bolt</option>
+                    <option value="star">Star Emblem</option>
+                    <option value="wifi">Wi-Fi Symbol</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="frame-caption" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">Sticker Frame Caption</label>
+                  <input type="text" id="frame-caption" maxlength="26" placeholder="e.g. SCAN ME" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Subheading 3: Color Palette & Gradients -->
+            <div class="space-y-3 pt-3 border-t border-slate-100 dark:border-slate-800">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-3">
+                  <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">3. Color Palette &amp; Gradient</h3>
+                  <label class="inline-flex items-center gap-1.5 text-xs font-medium text-indigo-600 dark:text-indigo-400 cursor-pointer">
+                    <input type="checkbox" id="gradient-toggle" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+                    <span>Gradient</span>
+                  </label>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button type="button" data-fg="#0f172a" data-fg2="#334155" data-bg="#ffffff" class="swatch-btn active w-6 h-6 rounded-full border border-slate-300 bg-slate-900 cursor-pointer" title="Classic"></button>
+                  <button type="button" data-fg="#3730a3" data-fg2="#06b6d4" data-bg="#eef2ff" class="swatch-btn w-6 h-6 rounded-full border border-indigo-200 bg-gradient-to-tr from-indigo-700 to-cyan-500 cursor-pointer" title="MineAtlas Cobalt"></button>
+                  <button type="button" data-fg="#065f46" data-fg2="#10b981" data-bg="#ecfdf5" class="swatch-btn w-6 h-6 rounded-full border border-emerald-200 bg-emerald-700 cursor-pointer" title="Emerald"></button>
+                  <button type="button" data-fg="#9f1239" data-fg2="#f97316" data-bg="#fff1f2" class="swatch-btn w-6 h-6 rounded-full border border-rose-200 bg-rose-700 cursor-pointer" title="Sunset Rose"></button>
+                  <button type="button" data-fg="#f8fafc" data-fg2="#38bdf8" data-bg="#0f172a" class="swatch-btn w-6 h-6 rounded-full border border-slate-700 bg-slate-800 cursor-pointer" title="Dark Mode"></button>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                <label class="flex items-center justify-between gap-2 rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-2 cursor-pointer hover:border-slate-300 dark:hover:border-slate-600 transition-colors">
+                  <span class="text-xs font-medium text-slate-700 dark:text-slate-300">Primary</span>
+                  <div class="flex items-center gap-1.5">
+                    <span id="fg-hex" class="text-[11px] font-mono text-slate-500 uppercase">#0f172a</span>
+                    <input type="color" id="fg-color" value="#0f172a" class="w-6 h-6 rounded cursor-pointer border-0 p-0 bg-transparent" />
+                  </div>
+                </label>
+
+                <label id="fg2-wrap" class="hidden items-center justify-between gap-2 rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-2 cursor-pointer hover:border-slate-300 dark:hover:border-slate-600 transition-colors">
+                  <span class="text-xs font-medium text-slate-700 dark:text-slate-300">Gradient 2</span>
+                  <div class="flex items-center gap-1.5">
+                    <span id="fg2-hex" class="text-[11px] font-mono text-slate-500 uppercase">#06b6d4</span>
+                    <input type="color" id="fg2-color" value="#06b6d4" class="w-6 h-6 rounded cursor-pointer border-0 p-0 bg-transparent" />
+                  </div>
+                </label>
+
+                <label class="flex items-center justify-between gap-2 rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-2 cursor-pointer hover:border-slate-300 dark:hover:border-slate-600 transition-colors">
+                  <span class="text-xs font-medium text-slate-700 dark:text-slate-300">Background</span>
+                  <div class="flex items-center gap-1.5">
+                    <span id="bg-hex" class="text-[11px] font-mono text-slate-500 uppercase">#ffffff</span>
+                    <input type="color" id="bg-color" value="#ffffff" class="w-6 h-6 rounded cursor-pointer border-0 p-0 bg-transparent" />
+                  </div>
+                </label>
+              </div>
+
+              <div id="contrast-warning" class="hidden items-center gap-2 rounded-xl bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
+                <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0 text-amber-600"></i>
+                <span>Low contrast between foreground and background may make the QR code harder to scan.</span>
+              </div>
+            </div>
+
+            <!-- Subheading 4: Resolution & Error Correction -->
+            <div class="space-y-3 pt-3 border-t border-slate-100 dark:border-slate-800">
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">4. Resolution &amp; Error Correction</h3>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label for="size-select" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">Export Size</label>
+                  <select id="size-select" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer">
+                    <option value="180">Small (180 × 180 px)</option>
+                    <option value="240" selected>Medium (240 × 240 px)</option>
+                    <option value="320">Large (320 × 320 px)</option>
+                    <option value="440">Print (440 × 440 px)</option>
+                    <option value="600">Ultra HD (600 × 600 px)</option>
+                  </select>
+                </div>
+                <div>
+                  <span class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">Error Correction</span>
+                  <div class="grid grid-cols-4 gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl" role="group" aria-label="Error Correction Level">
+                    <button type="button" data-ecl="L" class="ecl-btn py-1.5 text-xs font-semibold rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer" title="Low (7%)">L</button>
+                    <button type="button" data-ecl="M" class="ecl-btn py-1.5 text-xs font-semibold rounded-lg bg-white dark:bg-slate-700 text-indigo-700 dark:text-white shadow-xs transition-all cursor-pointer" title="Medium (15%)">M</button>
+                    <button type="button" data-ecl="Q" class="ecl-btn py-1.5 text-xs font-semibold rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer" title="Quartile (25%)">Q</button>
+                    <button type="button" data-ecl="H" class="ecl-btn py-1.5 text-xs font-semibold rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer" title="High (30%)">H</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- PAGE 3: BATCH EXPORT -->
+        <section id="page-batch" class="page-view hidden space-y-5"><div id="panel-batch" class="space-y-5">
+          <div class="card-hover bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 sm:p-6 space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                  <i data-lucide="layers" class="w-4 h-4 text-indigo-600 dark:text-indigo-400"></i>
+                  <span>Batch QR Export</span>
+                </h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Generate up to 12 styled QR codes at once using your current Design Studio palette.</p>
+              </div>
+              <button type="button" id="batch-run-btn" class="btn-spring inline-flex items-center gap-2 text-xs sm:text-sm font-semibold px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm cursor-pointer">
+                <i data-lucide="sparkles" class="w-4 h-4"></i>
+                <span>Generate Batch</span>
+              </button>
+            </div>
+
+            <div class="pt-3 border-t border-slate-100 dark:border-slate-800">
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">1. Batch Input Queue (One per line)</h3>
+              <textarea id="batch-input" rows="4" placeholder="https://mineatlas.io&#10;https://mineatlas.io/docs&#10;ASSET-TAG-042" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">https://mineatlas.io
+https://mineatlas.io/docs
+ASSET-TAG-042
+WIFI:T:WPA;S:MineAtlasGuest;P:atlas2026;;</textarea>
+            </div>
+
+            <div class="pt-3 border-t border-slate-100 dark:border-slate-800">
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3">2. Generated QR Cards</h3>
+              <div id="batch-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5"></div>
+            </div>
+          </div>
+        </div></section>
+
+        <!-- PAGE 4: HISTORY & PRESETS -->
+        <section id="page-history" class="page-view hidden space-y-5">
+          <div class="card-hover bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 sm:p-6 space-y-5">
+            <div class="flex items-center justify-between">
+              <div>
+                <h2 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                  <i data-lucide="history" class="w-4 h-4 text-indigo-600 dark:text-indigo-400"></i>
+                  <span>Saved History &amp; Templates</span>
+                </h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Reload past QR codes or start from a curated MineAtlas template.</p>
+              </div>
+              <button type="button" id="clear-history-btn" class="text-xs font-medium text-slate-400 hover:text-rose-600 transition-colors cursor-pointer">
+                Clear history
+              </button>
+            </div>
+
+            <div class="pt-3 border-t border-slate-100 dark:border-slate-800">
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3">1. Recent QR Codes</h3>
+              <div id="history-list" class="space-y-2 text-sm text-slate-500"></div>
+            </div>
+
+            <div class="pt-3 border-t border-slate-100 dark:border-slate-800">
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3">2. Quick-Start Templates</h3>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <button type="button" data-template-mode="wifi" class="template-launch btn-spring text-left p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-indigo-400 hover:bg-indigo-50/40 dark:hover:bg-indigo-950/30 cursor-pointer">
+                  <span class="text-xs font-bold text-indigo-600 dark:text-indigo-400 block mb-1">Guest Wi-Fi Card</span>
+                  <span class="text-xs text-slate-500 dark:text-slate-400">Auto-connect guests without typing passwords.</span>
+                </button>
+                <button type="button" data-template-mode="vcard" class="template-launch btn-spring text-left p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-indigo-400 hover:bg-indigo-50/40 dark:hover:bg-indigo-950/30 cursor-pointer">
+                  <span class="text-xs font-bold text-indigo-600 dark:text-indigo-400 block mb-1">Business vCard</span>
+                  <span class="text-xs text-slate-500 dark:text-slate-400">Share name, role, phone, and email in one scan.</span>
+                </button>
+                <button type="button" data-template-mode="email" class="template-launch btn-spring text-left p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-indigo-400 hover:bg-indigo-50/40 dark:hover:bg-indigo-950/30 cursor-pointer">
+                  <span class="text-xs font-bold text-indigo-600 dark:text-indigo-400 block mb-1">Support Email</span>
+                  <span class="text-xs text-slate-500 dark:text-slate-400">Pre-fill recipient, subject, and message body.</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Right Column: Persistent Live Preview & Export (Shown on Generator & Studio pages) -->
+      <aside id="preview-aside" class="lg:col-span-5 lg:sticky lg:top-6 animate-enter">
+        <div class="card-hover bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 sm:p-6 flex flex-col items-center">
+          <div class="w-full flex items-center justify-between mb-4">
+            <div class="flex items-center gap-2">
+              <h2 class="text-sm font-bold text-slate-800 dark:text-slate-200">Live Preview</h2>
+              <button
+                type="button"
+                id="scan-anim-btn"
+                class="btn-spring inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-indigo-100 hover:text-indigo-700 cursor-pointer"
+                title="Toggle laser scan animation"
+              >
+                <i data-lucide="scan-line" class="w-3 h-3"></i>
+                <span>Scan FX</span>
+              </button>
+            </div>
+            <span id="size-pill" class="text-xs font-medium text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-full">240 × 240 px</span>
+          </div>
+
+          <!-- QR Frame -->
+          <div
+            id="qr-frame"
+            class="relative w-full min-h-[270px] rounded-2xl border border-slate-200 dark:border-slate-700 bg-white flex flex-col items-center justify-center p-6 transition-colors duration-300 overflow-hidden"
+          >
+            <div id="scan-laser-el" class="scan-laser hidden"></div>
+            <canvas id="qr-canvas" width="240" height="240" aria-label="Generated QR Code"></canvas>
+            <div id="qr-empty-state" class="hidden flex-col items-center text-center text-slate-400 py-8">
+              <i data-lucide="qr-code" class="w-12 h-12 mb-2 opacity-40"></i>
+              <p class="text-sm font-medium text-slate-500">Enter text or a URL</p>
+              <p class="text-xs text-slate-400 mt-0.5">Your QR code will appear here automatically.</p>
+            </div>
+            <div id="qr-error-state" class="hidden flex-col items-center text-center text-rose-600 py-8 px-4">
+              <i data-lucide="alert-circle" class="w-10 h-10 mb-2"></i>
+              <p id="qr-error-msg" class="text-sm font-medium">Unable to generate QR code.</p>
+            </div>
+          </div>
+
+          <!-- Subheading: Matrix Diagnostics -->
+          <div class="w-full mt-4">
+            <h3 class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">Matrix Diagnostics</h3>
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <div class="rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-800 px-2 py-2">
+                <span class="block text-[10px] uppercase tracking-wider text-slate-400">Matrix</span>
+                <span id="diag-version" class="text-xs font-bold text-slate-700 dark:text-slate-200 tabular-nums">v2 (25×25)</span>
+              </div>
+              <div class="rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-800 px-2 py-2">
+                <span class="block text-[10px] uppercase tracking-wider text-slate-400">Mask</span>
+                <span id="diag-mask" class="text-xs font-bold text-slate-700 dark:text-slate-200 tabular-nums">#0</span>
+              </div>
+              <div class="rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-800 px-2 py-2">
+                <span class="block text-[10px] uppercase tracking-wider text-slate-400">Readability</span>
+                <span id="diag-score" class="text-xs font-bold text-emerald-600 dark:text-emerald-400">Optimal</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Subheading: Export Actions -->
+          <div class="w-full mt-4">
+            <h3 class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">Export &amp; Share</h3>
+            <div class="grid grid-cols-2 gap-2.5">
+              <button type="button" id="download-png-btn" class="btn-spring inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-white hover:bg-slate-800 dark:hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed text-white dark:text-slate-900 text-sm font-semibold cursor-pointer">
+                <i data-lucide="download" class="w-4 h-4"></i>
+                <span>PNG</span>
+              </button>
+              <button type="button" id="download-svg-btn" class="btn-spring inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed text-white text-sm font-semibold cursor-pointer">
+                <i data-lucide="file-code" class="w-4 h-4"></i>
+                <span>SVG</span>
+              </button>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5 mt-2.5">
+              <button type="button" id="copy-img-btn" class="btn-spring inline-flex items-center justify-center gap-2 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-slate-700 dark:text-slate-200 text-xs font-semibold cursor-pointer">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                <span>Copy Image</span>
+              </button>
+              <button type="button" id="copy-text-btn" class="btn-spring inline-flex items-center justify-center gap-2 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-slate-700 dark:text-slate-200 text-xs font-semibold cursor-pointer">
+                <i data-lucide="clipboard" class="w-3.5 h-3.5"></i>
+                <span>Copy Text</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Toast Notification -->
+  <div
+    id="toast"
+    role="status"
+    aria-live="polite"
+    class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200 bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs sm:text-sm font-medium px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2"
+  >
+    <span id="toast-text">Done</span>
+  </div>
+
+  <script>
+    // Self-contained ISO/IEC 18004 QR Code Encoder (Byte mode, UTF-8, Versions 1-40, ECL L/M/Q/H)
+    const QREncoder = (function () {
+      const ECC_CODEWORDS_PER_BLOCK = [
+        [-1, 7, 10, 15, 20, 26, 18, 20, 24, 30, 18, 20, 24, 26, 30, 22, 24, 28, 30, 28, 28, 28, 28, 30, 30, 26, 28, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30],
+        [-1, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26, 30, 22, 22, 24, 24, 28, 28, 26, 26, 26, 26, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28],
+        [-1, 13, 22, 18, 26, 18, 24, 18, 22, 20, 24, 28, 26, 24, 20, 30, 24, 28, 28, 26, 30, 28, 30, 30, 30, 30, 28, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30],
+        [-1, 17, 28, 22, 16, 22, 28, 26, 26, 24, 28, 24, 28, 22, 24, 24, 30, 28, 28, 26, 28, 30, 24, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30]
+      ];
+      const NUM_ERROR_CORRECTION_BLOCKS = [
+        [-1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 4, 4, 4, 4, 4, 6, 6, 6, 6, 7, 8, 8, 9, 9, 10, 12, 12, 12, 13, 14, 15, 16, 17, 18, 19, 19, 20, 21, 22, 24, 25],
+        [-1, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5, 5, 8, 9, 9, 10, 10, 11, 13, 14, 16, 17, 17, 18, 20, 21, 23, 25, 26, 28, 29, 31, 33, 35, 37, 38, 40, 43, 45, 47, 49],
+        [-1, 1, 1, 2, 2, 4, 4, 6, 6, 8, 8, 8, 10, 12, 16, 12, 17, 16, 18, 21, 20, 23, 23, 25, 27, 29, 34, 34, 35, 38, 40, 43, 45, 48, 51, 53, 56, 59, 62, 65, 68],
+        [-1, 1, 1, 2, 4, 4, 4, 5, 6, 8, 8, 11, 11, 16, 16, 18, 16, 19, 21, 25, 25, 25, 34, 30, 32, 35, 37, 40, 42, 45, 48, 51, 54, 57, 60, 63, 66, 70, 74, 77, 81]
+      ];
+      const ECL_INDEX = { L: 0, M: 1, Q: 2, H: 3 };
+      const ECL_FORMAT_BITS = { L: 1, M: 0, Q: 3, H: 2 };
+
+      function getNumRawDataModules(ver) {
+        let result = (16 * ver + 128) * ver + 64;
+        if (ver >= 2) {
+          const numAlign = Math.floor(ver / 7) + 2;
+          result -= (25 * numAlign - 10) * numAlign - 55;
+          if (ver >= 7) result -= 36;
+        }
+        return result;
+      }
+
+      function getNumDataCodewords(ver, eclIdx) {
+        return Math.floor(getNumRawDataModules(ver) / 8) -
+          ECC_CODEWORDS_PER_BLOCK[eclIdx][ver] * NUM_ERROR_CORRECTION_BLOCKS[eclIdx][ver];
+      }
+
+      function getAlignmentPatternPositions(ver) {
+        if (ver === 1) return [];
+        const numAlign = Math.floor(ver / 7) + 2;
+        const step = ver === 32 ? 26 : Math.ceil((ver * 4 + 4) / (numAlign * 2 - 2)) * 2;
+        const result = [6];
+        for (let pos = ver * 4 + 10; result.length < numAlign; pos -= step) {
+          result.splice(1, 0, pos);
+        }
+        return result;
+      }
+
+      function reedSolomonComputeDivisor(degree) {
+        const result = new Uint8Array(degree);
+        result[degree - 1] = 1;
+        let root = 1;
+        for (let i = 0; i < degree; i++) {
+          for (let j = 0; j < result.length; j++) {
+            result[j] = reedSolomonMultiply(result[j], root);
+            if (j + 1 < result.length) result[j] ^= result[j + 1];
+          }
+          root = reedSolomonMultiply(root, 0x02);
+        }
+        return result;
+      }
+
+      function reedSolomonComputeRemainder(data, divisor) {
+        const result = new Uint8Array(divisor.length);
+        for (const b of data) {
+          const factor = b ^ result[0];
+          result.copyWithin(0, 1);
+          result[result.length - 1] = 0;
+          for (let i = 0; i < divisor.length; i++) {
+            result[i] ^= reedSolomonMultiply(divisor[i], factor);
+          }
+        }
+        return result;
+      }
+
+      function reedSolomonMultiply(x, y) {
+        let z = 0;
+        for (let i = 7; i >= 0; i--) {
+          z = (z << 1) ^ ((z >>> 7) * 0x11D);
+          z ^= ((y >>> i) & 1) * x;
+        }
+        return z;
+      }
+
+      function appendBits(val, len, bb) {
+        for (let i = len - 1; i >= 0; i--) bb.push((val >>> i) & 1);
+      }
+
+      function toUtf8Bytes(str) {
+        if (typeof TextEncoder !== 'undefined') return Array.from(new TextEncoder().encode(str));
+        const utf8 = unescape(encodeURIComponent(str));
+        const arr = [];
+        for (let i = 0; i < utf8.length; i++) arr.push(utf8.charCodeAt(i));
+        return arr;
+      }
+
+      function encode(text, ecl = 'M') {
+        const eclIdx = ECL_INDEX[ecl] !== undefined ? ECL_INDEX[ecl] : 1;
+        const dataBytes = toUtf8Bytes(text);
+
+        let version = -1;
+        for (let v = 1; v <= 40; v++) {
+          const ccBits = v <= 9 ? 8 : 16;
+          const reqBits = 4 + ccBits + dataBytes.length * 8;
+          const capBits = getNumDataCodewords(v, eclIdx) * 8;
+          if (reqBits <= capBits) {
+            version = v;
+            break;
+          }
+        }
+        if (version === -1) throw new Error('Input too long for QR code');
+
+        const dataCapBytes = getNumDataCodewords(version, eclIdx);
+        const bb = [];
+        appendBits(4, 4, bb);
+        appendBits(dataBytes.length, version <= 9 ? 8 : 16, bb);
+        for (const b of dataBytes) appendBits(b, 8, bb);
+
+        const dataCapBits = dataCapBytes * 8;
+        appendBits(0, Math.min(4, dataCapBits - bb.length), bb);
+        while (bb.length % 8 !== 0) bb.push(0);
+        for (let padByte = 0xEC; bb.length < dataCapBits; padByte ^= 0xEC ^ 0x11) {
+          appendBits(padByte, 8, bb);
+        }
+
+        const dataCodewords = new Uint8Array(dataCapBytes);
+        for (let i = 0; i < bb.length; i++) {
+          dataCodewords[i >>> 3] |= bb[i] << (7 - (i & 7));
+        }
+
+        const numBlocks = NUM_ERROR_CORRECTION_BLOCKS[eclIdx][version];
+        const blockEccLen = ECC_CODEWORDS_PER_BLOCK[eclIdx][version];
+        const rawCodewords = Math.floor(getNumRawDataModules(version) / 8);
+        const numShortBlocks = numBlocks - (rawCodewords % numBlocks);
+        const shortBlockLen = Math.floor(rawCodewords / numBlocks);
+
+        const blocks = [];
+        const rsDiv = reedSolomonComputeDivisor(blockEccLen);
+        let k = 0;
+        for (let i = 0; i < numBlocks; i++) {
+          const datLen = shortBlockLen - blockEccLen + (i < numShortBlocks ? 0 : 1);
+          const dat = dataCodewords.slice(k, k + datLen);
+          k += datLen;
+          const ecc = reedSolomonComputeRemainder(dat, rsDiv);
+          if (i < numShortBlocks) {
+            const padded = new Uint8Array(shortBlockLen - blockEccLen + 1);
+            padded.set(dat);
+            blocks.push({ dat: padded, ecc, hasPad: true });
+          } else {
+            blocks.push({ dat, ecc, hasPad: false });
+          }
+        }
+
+        const allCodewords = [];
+        const maxDatLen = shortBlockLen - blockEccLen + (numShortBlocks < numBlocks ? 1 : 0);
+        for (let i = 0; i < maxDatLen; i++) {
+          for (let j = 0; j < blocks.length; j++) {
+            if (i < blocks[j].dat.length - (blocks[j].hasPad ? 1 : 0)) {
+              allCodewords.push(blocks[j].dat[i]);
+            }
+          }
+        }
+        for (let i = 0; i < blockEccLen; i++) {
+          for (let j = 0; j < blocks.length; j++) allCodewords.push(blocks[j].ecc[i]);
+        }
+
+        const size = version * 4 + 17;
+        const modules = Array.from({ length: size }, () => Array(size).fill(false));
+        const isFunction = Array.from({ length: size }, () => Array(size).fill(false));
+
+        function setFunctionModule(x, y, isDark) {
+          modules[y][x] = isDark;
+          isFunction[y][x] = true;
+        }
+
+        function drawFinderPattern(x, y) {
+          for (let dy = -4; dy <= 4; dy++) {
+            for (let dx = -4; dx <= 4; dx++) {
+              const dist = Math.max(Math.abs(dx), Math.abs(dy));
+              const xx = x + dx;
+              const yy = y + dy;
+              if (xx >= 0 && xx < size && yy >= 0 && yy < size) {
+                setFunctionModule(xx, yy, dist !== 2 && dist !== 4);
+              }
+            }
+          }
+        }
+
+        function drawAlignmentPattern(x, y) {
+          for (let dy = -2; dy <= 2; dy++) {
+            for (let dx = -2; dx <= 2; dx++) {
+              setFunctionModule(x + dx, y + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
+            }
+          }
+        }
+
+        function drawFormatBits(mask) {
+          const data = (ECL_FORMAT_BITS[ecl] << 3) | mask;
+          let rem = data;
+          for (let i = 0; i < 10; i++) rem = (rem << 1) ^ ((rem >>> 9) * 0x537);
+          const bits = ((data << 10) | rem) ^ 0x5412;
+
+          for (let i = 0; i <= 5; i++) setFunctionModule(8, i, ((bits >>> i) & 1) !== 0);
+          setFunctionModule(8, 7, ((bits >>> 6) & 1) !== 0);
+          setFunctionModule(8, 8, ((bits >>> 7) & 1) !== 0);
+          setFunctionModule(7, 8, ((bits >>> 8) & 1) !== 0);
+          for (let i = 9; i < 15; i++) setFunctionModule(14 - i, 8, ((bits >>> i) & 1) !== 0);
+
+          for (let i = 0; i < 8; i++) setFunctionModule(size - 1 - i, 8, ((bits >>> i) & 1) !== 0);
+          for (let i = 8; i < 15; i++) setFunctionModule(8, size - 15 + i, ((bits >>> i) & 1) !== 0);
+          setFunctionModule(8, size - 8, true);
+        }
+
+        function drawVersionBits() {
+          if (version < 7) return;
+          let rem = version;
+          for (let i = 0; i < 12; i++) rem = (rem << 1) ^ ((rem >>> 11) * 0x1F25);
+          const bits = (version << 12) | rem;
+          for (let i = 0; i < 18; i++) {
+            const bit = ((bits >>> i) & 1) !== 0;
+            const a = size - 11 + (i % 3);
+            const b = Math.floor(i / 3);
+            setFunctionModule(a, b, bit);
+            setFunctionModule(b, a, bit);
+          }
+        }
+
+        for (let i = 0; i < size; i++) {
+          setFunctionModule(6, i, i % 2 === 0);
+          setFunctionModule(i, 6, i % 2 === 0);
+        }
+        drawFinderPattern(3, 3);
+        drawFinderPattern(size - 4, 3);
+        drawFinderPattern(3, size - 4);
+
+        const alignPos = getAlignmentPatternPositions(version);
+        for (let i = 0; i < alignPos.length; i++) {
+          for (let j = 0; j < alignPos.length; j++) {
+            if (!((i === 0 && j === 0) || (i === 0 && j === alignPos.length - 1) || (i === alignPos.length - 1 && j === 0))) {
+              drawAlignmentPattern(alignPos[i], alignPos[j]);
+            }
+          }
+        }
+
+        drawFormatBits(0);
+        drawVersionBits();
+
+        let bitIndex = 0;
+        for (let right = size - 1; right >= 1; right -= 2) {
+          if (right === 6) right = 5;
+          for (let vert = 0; vert < size; vert++) {
+            for (let j = 0; j < 2; j++) {
+              const x = right - j;
+              const upward = ((right + 1) & 2) === 0;
+              const y = upward ? size - 1 - vert : vert;
+              if (!isFunction[y][x] && bitIndex < allCodewords.length * 8) {
+                modules[y][x] = ((allCodewords[bitIndex >>> 3] >>> (7 - (bitIndex & 7))) & 1) !== 0;
+                bitIndex++;
+              }
+            }
+          }
+        }
+
+        function applyMask(mask) {
+          for (let y = 0; y < size; y++) {
+            for (let x = 0; x < size; x++) {
+              if (isFunction[y][x]) continue;
+              let invert = false;
+              switch (mask) {
+                case 0: invert = (x + y) % 2 === 0; break;
+                case 1: invert = y % 2 === 0; break;
+                case 2: invert = x % 3 === 0; break;
+                case 3: invert = (x + y) % 3 === 0; break;
+                case 4: invert = (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0; break;
+                case 5: invert = ((x * y) % 2) + ((x * y) % 3) === 0; break;
+                case 6: invert = (((x * y) % 2) + ((x * y) % 3)) % 2 === 0; break;
+                case 7: invert = (((x + y) % 2) + ((x * y) % 3)) % 2 === 0; break;
+              }
+              if (invert) modules[y][x] = !modules[y][x];
+            }
+          }
+        }
+
+        function getPenaltyScore() {
+          let result = 0;
+          for (let y = 0; y < size; y++) {
+            let runColor = false, runX = 0;
+            for (let x = 0; x < size; x++) {
+              if (modules[y][x] === runColor) {
+                runX++;
+                if (runX === 5) result += 3;
+                else if (runX > 5) result++;
+              } else {
+                runColor = modules[y][x];
+                runX = 1;
+              }
+            }
+          }
+          for (let x = 0; x < size; x++) {
+            let runColor = false, runY = 0;
+            for (let y = 0; y < size; y++) {
+              if (modules[y][x] === runColor) {
+                runY++;
+                if (runY === 5) result += 3;
+                else if (runY > 5) result++;
+              } else {
+                runColor = modules[y][x];
+                runY = 1;
+              }
+            }
+          }
+          for (let y = 0; y < size - 1; y++) {
+            for (let x = 0; x < size - 1; x++) {
+              const c = modules[y][x];
+              if (c === modules[y][x + 1] && c === modules[y + 1][x] && c === modules[y + 1][x + 1]) result += 3;
+            }
+          }
+          let dark = 0;
+          for (let y = 0; y < size; y++) {
+            for (let x = 0; x < size; x++) if (modules[y][x]) dark++;
+          }
+          const k = Math.ceil(Math.abs(dark * 20 - size * size * 10) / (size * size)) - 1;
+          result += k * 10;
+          return result;
+        }
+
+        let bestMask = 0;
+        let minPenalty = Infinity;
+        for (let m = 0; m < 8; m++) {
+          applyMask(m);
+          drawFormatBits(m);
+          const penalty = getPenaltyScore();
+          if (penalty < minPenalty) {
+            minPenalty = penalty;
+            bestMask = m;
+          }
+          applyMask(m);
+        }
+        applyMask(bestMask);
+        drawFormatBits(bestMask);
+
+        return { size, version, mask: bestMask, modules };
+      }
+
+      return { encode };
+    })();
+
+    (function () {
+      const STORAGE_KEY = 'mineatlas_qr_history_v2';
+      const state = {
+        page: 'generator',
+        mode: 'url',
+        text: 'https://mineatlas.io',
+        size: 240,
+        ecl: 'M',
+        dotStyle: 'square',
+        eyeStyle: 'square',
+        badge: 'none',
+        caption: '',
+        gradient: false,
+        fg: '#0f172a',
+        fg2: '#06b6d4',
+        bg: '#ffffff',
+        scanFx: false,
+        history: [],
+        lastMatrix: null
+      };
+
+      const el = {
+        themeToggleBtn: document.getElementById('theme-toggle-btn'),
+        leftCol: document.getElementById('left-col'),
+        previewAside: document.getElementById('preview-aside'),
+        input: document.getElementById('qr-input'),
+        charCount: document.getElementById('char-count'),
+        clearBtn: document.getElementById('clear-btn'),
+        generateBtn: document.getElementById('generate-btn'),
+        typeBadge: document.getElementById('type-badge'),
+        utmToggleBtn: document.getElementById('utm-toggle-btn'),
+        utmPanel: document.getElementById('utm-panel'),
+        utmSource: document.getElementById('utm-source'),
+        utmMedium: document.getElementById('utm-medium'),
+        utmCampaign: document.getElementById('utm-campaign'),
+        wifiSsid: document.getElementById('wifi-ssid'),
+        wifiPass: document.getElementById('wifi-pass'),
+        wifiEnc: document.getElementById('wifi-enc'),
+        wifiHidden: document.getElementById('wifi-hidden'),
+        vcName: document.getElementById('vc-name'),
+        vcOrg: document.getElementById('vc-org'),
+        vcPhone: document.getElementById('vc-phone'),
+        vcEmail: document.getElementById('vc-email'),
+        vcUrl: document.getElementById('vc-url'),
+        emTo: document.getElementById('em-to'),
+        emSub: document.getElementById('em-sub'),
+        emBody: document.getElementById('em-body'),
+        batchInput: document.getElementById('batch-input'),
+        batchRunBtn: document.getElementById('batch-run-btn'),
+        batchGrid: document.getElementById('batch-grid'),
+        sizeSelect: document.getElementById('size-select'),
+        sizePill: document.getElementById('size-pill'),
+        badgeSelect: document.getElementById('badge-select'),
+        frameCaption: document.getElementById('frame-caption'),
+        gradientToggle: document.getElementById('gradient-toggle'),
+        fgColor: document.getElementById('fg-color'),
+        fg2Color: document.getElementById('fg2-color'),
+        fg2Wrap: document.getElementById('fg2-wrap'),
+        bgColor: document.getElementById('bg-color'),
+        fgHex: document.getElementById('fg-hex'),
+        fg2Hex: document.getElementById('fg2-hex'),
+        bgHex: document.getElementById('bg-hex'),
+        contrastWarning: document.getElementById('contrast-warning'),
+        resetStyleBtn: document.getElementById('reset-style-btn'),
+        qrFrame: document.getElementById('qr-frame'),
+        qrCanvas: document.getElementById('qr-canvas'),
+        qrEmpty: document.getElementById('qr-empty-state'),
+        qrError: document.getElementById('qr-error-state'),
+        qrErrorMsg: document.getElementById('qr-error-msg'),
+        scanAnimBtn: document.getElementById('scan-anim-btn'),
+        scanLaserEl: document.getElementById('scan-laser-el'),
+        diagVersion: document.getElementById('diag-version'),
+        diagMask: document.getElementById('diag-mask'),
+        diagScore: document.getElementById('diag-score'),
+        downloadPngBtn: document.getElementById('download-png-btn'),
+        downloadSvgBtn: document.getElementById('download-svg-btn'),
+        copyImgBtn: document.getElementById('copy-img-btn'),
+        copyTextBtn: document.getElementById('copy-text-btn'),
+        historyList: document.getElementById('history-list'),
+        clearHistoryBtn: document.getElementById('clear-history-btn'),
+        toast: document.getElementById('toast'),
+        toastText: document.getElementById('toast-text')
+      };
+
+      let toastTimer = null;
+
+      function showToast(message) {
+        el.toastText.textContent = message;
+        el.toast.classList.remove('opacity-0', 'translate-y-2');
+        el.toast.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.toast.classList.add('opacity-0', 'translate-y-2');
+          el.toast.classList.remove('opacity-100', 'translate-y-0');
+        }, 2200);
+      }
+
+      function switchPage(pageName) {
+        state.page = pageName;
+        const pages = ['generator', 'studio', 'batch', 'history'];
+        pages.forEach((p) => {
+          const section = document.getElementById(`page-${p}`);
+          if (section) section.classList.toggle('hidden', p !== pageName);
+        });
+        document.querySelectorAll('.page-nav-btn').forEach((btn) => {
+          const active = btn.getAttribute('data-page') === pageName;
+          btn.classList.toggle('bg-indigo-600', active);
+          btn.classList.toggle('text-white', active);
+          btn.classList.toggle('shadow-xs', active);
+          btn.classList.toggle('text-slate-600', !active);
+          btn.classList.toggle('dark:text-slate-300', !active);
+        });
+
+        const showPreview = pageName === 'generator' || pageName === 'studio';
+        el.previewAside.classList.toggle('hidden', !showPreview);
+        el.leftCol.classList.toggle('lg:col-span-7', showPreview);
+        el.leftCol.classList.toggle('lg:col-span-12', !showPreview);
+
+        if (pageName === 'batch') renderBatch();
+        if (pageName === 'history') renderHistory();
+        try { window.location.hash = `#/${pageName}`; } catch (e) {}
+      }
+
+      function loadHistory() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) state.history = parsed.slice(0, 8);
+          }
+        } catch (e) {
+          state.history = [];
+        }
+      }
+
+      function saveHistory() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state.history));
+        } catch (e) {}
+      }
+
+      function addHistoryItem(text) {
+        const trimmed = text.trim();
+        if (!trimmed) return;
+        state.history = [trimmed, ...state.history.filter(item => item !== trimmed)].slice(0, 8);
+        saveHistory();
+        renderHistory();
+      }
+
+      function renderHistory() {
+        if (!state.history.length) {
+          el.historyList.innerHTML = '<p class="text-xs text-slate-400">No saved items yet. Click "Save to History" on the Generator page to keep a QR code here.</p>';
+          el.clearHistoryBtn.classList.add('hidden');
+          return;
+        }
+        el.clearHistoryBtn.classList.remove('hidden');
+        el.historyList.innerHTML = '';
+        state.history.forEach((item) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'btn-spring w-full text-left px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-indigo-300 dark:hover:border-indigo-600 hover:bg-indigo-50/50 dark:hover:bg-indigo-950/40 transition-colors flex items-center justify-between gap-3 cursor-pointer group';
+          const span = document.createElement('span');
+          span.className = 'text-xs sm:text-sm text-slate-700 dark:text-slate-300 truncate font-medium';
+          span.textContent = item;
+          const action = document.createElement('span');
+          action.className = 'text-xs text-indigo-600 dark:text-indigo-400 opacity-0 group-hover:opacity-100 transition-opacity shrink-0 font-medium';
+          action.textContent = 'Load in Generator';
+          btn.appendChild(span);
+          btn.appendChild(action);
+          btn.addEventListener('click', () => {
+            switchPage('generator');
+            switchMode('url');
+            state.text = item;
+            el.input.value = item;
+            renderQR(true);
+            showToast('Loaded from history');
+          });
+          el.historyList.appendChild(btn);
+        });
+      }
+
+      function hexToLuminance(hex) {
+        const clean = hex.replace('#', '');
+        const r = parseInt(clean.slice(0, 2), 16) / 255;
+        const g = parseInt(clean.slice(2, 4), 16) / 255;
+        const b = parseInt(clean.slice(4, 6), 16) / 255;
+        const toLinear = (c) => (c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
+        return 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
+      }
+
+      function checkContrast() {
+        const l1 = hexToLuminance(state.fg);
+        const l2 = hexToLuminance(state.bg);
+        const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+        if (ratio < 3.0) {
+          el.contrastWarning.classList.remove('hidden');
+          el.contrastWarning.classList.add('flex');
+          el.diagScore.textContent = 'Low Contrast';
+          el.diagScore.className = 'text-xs font-bold text-amber-600 dark:text-amber-400';
+        } else {
+          el.contrastWarning.classList.add('hidden');
+          el.contrastWarning.classList.remove('flex');
+          el.diagScore.textContent = ratio >= 7 ? 'Optimal' : 'Good';
+          el.diagScore.className = 'text-xs font-bold text-emerald-600 dark:text-emerald-400';
+        }
+      }
+
+      function detectType(text) {
+        const t = text.trim();
+        if (!t) return { label: 'Empty input', icon: 'type' };
+        if (/^https?:\/\//i.test(t) || /^www\./i.test(t)) return { label: 'URL detected', icon: 'link' };
+        if (/^WIFI:/i.test(t)) return { label: 'Wi-Fi credentials', icon: 'wifi' };
+        if (/^BEGIN:VCARD/i.test(t)) return { label: 'vCard contact', icon: 'contact' };
+        if (/^mailto:/i.test(t)) return { label: 'Email message', icon: 'mail' };
+        if (/^tel:/i.test(t)) return { label: 'Phone number', icon: 'phone' };
+        return { label: 'Plain text', icon: 'align-left' };
+      }
+
+      function updateTypeBadge(text) {
+        const info = detectType(text);
+        el.typeBadge.innerHTML = `<i data-lucide="${info.icon}" class="w-3.5 h-3.5"></i><span>${info.label}</span>`;
+        if (window.lucide) window.lucide.createIcons({ nodes: [el.typeBadge] });
+      }
+
+      function isFinderModule(x, y, size) {
+        return (x < 7 && y < 7) || (x >= size - 7 && y < 7) || (x < 7 && y >= size - 7);
+      }
+
+      function drawRoundedRect(ctx, x, y, w, h, r) {
+        const radius = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + radius, y);
+        ctx.arcTo(x + w, y, x + w, y + h, radius);
+        ctx.arcTo(x + w, y + h, x, y + h, radius);
+        ctx.arcTo(x, y + h, x, y, radius);
+        ctx.arcTo(x, y, x + w, y, radius);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      function drawBadgeOverlay(ctx, cx, cy, badgeSize) {
+        if (state.badge === 'none') return;
+        ctx.save();
+        ctx.fillStyle = state.bg;
+        ctx.beginPath();
+        ctx.arc(cx, cy, badgeSize * 0.62, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = state.fg;
+        ctx.beginPath();
+        ctx.arc(cx, cy, badgeSize * 0.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = state.bg;
+        ctx.strokeStyle = state.bg;
+        ctx.lineWidth = Math.max(2, badgeSize * 0.08);
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        const r = badgeSize * 0.25;
+        if (state.badge === 'compass') {
+          ctx.beginPath();
+          ctx.arc(cx, cy, r, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(cx, cy - r * 0.65);
+          ctx.lineTo(cx + r * 0.32, cy + r * 0.2);
+          ctx.lineTo(cx, cy + r * 0.65);
+          ctx.lineTo(cx - r * 0.32, cy - r * 0.2);
+          ctx.closePath();
+          ctx.fill();
+        } else if (state.badge === 'bolt') {
+          ctx.beginPath();
+          ctx.moveTo(cx + r * 0.15, cy - r * 0.9);
+          ctx.lineTo(cx - r * 0.55, cy + r * 0.1);
+          ctx.lineTo(cx, cy + r * 0.1);
+          ctx.lineTo(cx - r * 0.15, cy + r * 0.9);
+          ctx.lineTo(cx + r * 0.55, cy - r * 0.1);
+          ctx.lineTo(cx, cy - r * 0.1);
+          ctx.closePath();
+          ctx.fill();
+        } else if (state.badge === 'star') {
+          ctx.beginPath();
+          for (let i = 0; i < 10; i++) {
+            const rad = i % 2 === 0 ? r * 0.9 : r * 0.4;
+            const ang = (Math.PI / 5) * i - Math.PI / 2;
+            const px = cx + Math.cos(ang) * rad;
+            const py = cy + Math.sin(ang) * rad;
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          ctx.fill();
+        } else if (state.badge === 'wifi') {
+          for (let i = 1; i <= 3; i++) {
+            ctx.beginPath();
+            ctx.arc(cx, cy + r * 0.5, r * 0.32 * i, -Math.PI * 0.78, -Math.PI * 0.22);
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+      }
+
+      function drawQRToCanvas(qr, targetCanvas, targetSize) {
+        const quiet = 2;
+        const totalModules = qr.size + quiet * 2;
+        const scale = Math.max(3, Math.floor(targetSize / totalModules));
+        const qrPx = totalModules * scale;
+        const captionText = targetCanvas === el.qrCanvas ? state.caption.trim() : '';
+        const captionH = captionText ? Math.round(scale * 3.8) : 0;
+
+        targetCanvas.width = qrPx;
+        targetCanvas.height = qrPx + captionH;
+        if (targetCanvas === el.qrCanvas) {
+          targetCanvas.style.width = `${Math.min(targetSize, 290)}px`;
+        }
+
+        const ctx = targetCanvas.getContext('2d');
+        ctx.fillStyle = state.bg;
+        ctx.fillRect(0, 0, qrPx, qrPx + captionH);
+
+        if (state.gradient) {
+          const grad = ctx.createLinearGradient(0, 0, qrPx, qrPx);
+          grad.addColorStop(0, state.fg);
+          grad.addColorStop(1, state.fg2);
+          ctx.fillStyle = grad;
+        } else {
+          ctx.fillStyle = state.fg;
+        }
+
+        const badgeRadiusModules = state.badge !== 'none' ? qr.size * 0.14 : 0;
+        const centerMod = (qr.size - 1) / 2;
+
+        for (let y = 0; y < qr.size; y++) {
+          for (let x = 0; x < qr.size; x++) {
+            if (!qr.modules[y][x]) continue;
+            if (badgeRadiusModules > 0 && Math.hypot(x - centerMod, y - centerMod) < badgeRadiusModules) continue;
+            const px = (x + quiet) * scale;
+            const py = (y + quiet) * scale;
+            const isEye = isFinderModule(x, y, qr.size);
+
+            if (isEye) {
+              if (state.eyeStyle === 'circle') {
+                ctx.beginPath();
+                ctx.arc(px + scale / 2, py + scale / 2, scale * 0.48, 0, Math.PI * 2);
+                ctx.fill();
+              } else if (state.eyeStyle === 'rounded') {
+                drawRoundedRect(ctx, px, py, scale, scale, scale * 0.3);
+              } else {
+                ctx.fillRect(px, py, scale, scale);
+              }
+            } else {
+              if (state.dotStyle === 'dots') {
+                ctx.beginPath();
+                ctx.arc(px + scale / 2, py + scale / 2, scale * 0.43, 0, Math.PI * 2);
+                ctx.fill();
+              } else if (state.dotStyle === 'rounded') {
+                drawRoundedRect(ctx, px + scale * 0.05, py + scale * 0.05, scale * 0.9, scale * 0.9, scale * 0.28);
+              } else if (state.dotStyle === 'diamond') {
+                ctx.beginPath();
+                ctx.moveTo(px + scale / 2, py + scale * 0.05);
+                ctx.lineTo(px + scale * 0.95, py + scale / 2);
+                ctx.lineTo(px + scale / 2, py + scale * 0.95);
+                ctx.lineTo(px + scale * 0.05, py + scale / 2);
+                ctx.closePath();
+                ctx.fill();
+              } else {
+                ctx.fillRect(px, py, scale, scale);
+              }
+            }
+          }
+        }
+
+        if (state.badge !== 'none') drawBadgeOverlay(ctx, qrPx / 2, qrPx / 2, qrPx * 0.22);
+
+        if (captionText) {
+          ctx.fillStyle = state.fg;
+          ctx.font = `700 ${Math.max(12, Math.round(scale * 1.9))}px Inter, system-ui, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(captionText, qrPx / 2, qrPx + captionH / 2 - scale * 0.2);
+        }
+      }
+
+      function buildSVGString(qr) {
+        const quiet = 2;
+        const total = qr.size + quiet * 2;
+        const captionText = state.caption.trim();
+        const extraH = captionText ? 4 : 0;
+        const fillAttr = state.gradient ? 'url(#maGrad)' : state.fg;
+        const defs = state.gradient
+          ? `<defs><linearGradient id="maGrad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="${state.fg}"/><stop offset="100%" stop-color="${state.fg2}"/></linearGradient></defs>`
+          : '';
+        let shapes = '';
+        for (let y = 0; y < qr.size; y++) {
+          for (let x = 0; x < qr.size; x++) {
+            if (!qr.modules[y][x]) continue;
+            const px = x + quiet;
+            const py = y + quiet;
+            if (!isFinderModule(x, y, qr.size) && state.dotStyle === 'dots') {
+              shapes += `<circle cx="${px + 0.5}" cy="${py + 0.5}" r="0.43"/>`;
+            } else {
+              shapes += `<rect x="${px}" y="${py}" width="1" height="1"/>`;
+            }
+          }
+        }
+        const safeCaption = captionText.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        const textEl = captionText
+          ? `<text x="${total / 2}" y="${total + 2.3}" text-anchor="middle" font-family="Inter, sans-serif" font-weight="700" font-size="2.1" fill="${state.fg}">${safeCaption}</text>`
+          : '';
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${total} ${total + extraH}" width="${state.size}" height="${state.size}" shape-rendering="crispEdges">${defs}<rect width="${total}" height="${total + extraH}" fill="${state.bg}"/><g fill="${fillAttr}">${shapes}</g>${textEl}</svg>`;
+      }
+
+      function getActiveText() {
+        if (state.mode === 'url') {
+          let base = el.input.value.trim();
+          const s = el.utmSource.value.trim();
+          const m = el.utmMedium.value.trim();
+          const c = el.utmCampaign.value.trim();
+          if (base && /^https?:\/\//i.test(base) && (s || m || c)) {
+            try {
+              const u = new URL(base);
+              if (s) u.searchParams.set('utm_source', s);
+              if (m) u.searchParams.set('utm_medium', m);
+              if (c) u.searchParams.set('utm_campaign', c);
+              base = u.toString();
+            } catch (e) {}
+          }
+          return base;
+        }
+        if (state.mode === 'wifi') {
+          const ssid = el.wifiSsid.value.trim();
+          if (!ssid) return '';
+          const enc = el.wifiEnc.value;
+          const pass = enc === 'nopass' ? '' : el.wifiPass.value;
+          const hid = el.wifiHidden.checked ? 'H:true;' : '';
+          return `WIFI:T:${enc};S:${ssid};P:${pass};${hid};`;
+        }
+        if (state.mode === 'vcard') {
+          const name = el.vcName.value.trim();
+          if (!name) return '';
+          return [
+            'BEGIN:VCARD',
+            'VERSION:3.0',
+            `FN:${name}`,
+            el.vcOrg.value.trim() ? `ORG:${el.vcOrg.value.trim()}` : '',
+            el.vcPhone.value.trim() ? `TEL:${el.vcPhone.value.trim()}` : '',
+            el.vcEmail.value.trim() ? `EMAIL:${el.vcEmail.value.trim()}` : '',
+            el.vcUrl.value.trim() ? `URL:${el.vcUrl.value.trim()}` : '',
+            'END:VCARD'
+          ].filter(Boolean).join('\n');
+        }
+        if (state.mode === 'email') {
+          const to = el.emTo.value.trim();
+          if (!to) return '';
+          const params = new URLSearchParams();
+          if (el.emSub.value.trim()) params.set('subject', el.emSub.value.trim());
+          if (el.emBody.value.trim()) params.set('body', el.emBody.value.trim());
+          const qs = params.toString();
+          return `mailto:${to}${qs ? '?' + qs : ''}`;
+        }
+        return state.text;
+      }
+
+      function renderQR(animatePop) {
+        const activeText = getActiveText();
+        state.text = activeText;
+        el.charCount.textContent = `${activeText.length} chars`;
+        el.sizePill.textContent = `${state.size} × ${state.size} px`;
+        el.fgHex.textContent = state.fg;
+        el.fg2Hex.textContent = state.fg2;
+        el.bgHex.textContent = state.bg;
+        updateTypeBadge(activeText);
+        checkContrast();
+
+        el.qrError.classList.add('hidden');
+        el.qrError.classList.remove('flex');
+
+        if (!activeText) {
+          state.lastMatrix = null;
+          el.qrCanvas.classList.add('hidden');
+          el.qrEmpty.classList.remove('hidden');
+          el.qrEmpty.classList.add('flex');
+          el.qrFrame.style.backgroundColor = '';
+          el.downloadPngBtn.disabled = true;
+          el.downloadSvgBtn.disabled = true;
+          el.copyImgBtn.disabled = true;
+          el.copyTextBtn.disabled = true;
+          return;
+        }
+
+        el.qrEmpty.classList.add('hidden');
+        el.qrEmpty.classList.remove('flex');
+        el.qrFrame.style.backgroundColor = state.bg;
+
+        try {
+          const effectiveEcl = state.badge !== 'none' ? 'H' : state.ecl;
+          const qr = QREncoder.encode(activeText, effectiveEcl);
+          state.lastMatrix = qr;
+          el.qrCanvas.classList.remove('hidden');
+          drawQRToCanvas(qr, el.qrCanvas, state.size);
+
+          if (animatePop) {
+            el.qrCanvas.classList.remove('qr-pop');
+            void el.qrCanvas.offsetWidth;
+            el.qrCanvas.classList.add('qr-pop');
+          }
+
+          el.diagVersion.textContent = `v${qr.version} (${qr.size}×${qr.size})`;
+          el.diagMask.textContent = `#${qr.mask}`;
+          el.downloadPngBtn.disabled = false;
+          el.downloadSvgBtn.disabled = false;
+          el.copyImgBtn.disabled = false;
+          el.copyTextBtn.disabled = false;
+        } catch (err) {
+          state.lastMatrix = null;
+          el.qrCanvas.classList.add('hidden');
+          el.qrErrorMsg.textContent = 'Text is too long for the selected error correction level. Try shortening it or choosing level L.';
+          el.qrError.classList.remove('hidden');
+          el.qrError.classList.add('flex');
+          el.downloadPngBtn.disabled = true;
+          el.downloadSvgBtn.disabled = true;
+          el.copyImgBtn.disabled = true;
+          el.copyTextBtn.disabled = false;
+        }
+      }
+
+      function renderBatch() {
+        const lines = el.batchInput.value.split('\n').map(l => l.trim()).filter(Boolean).slice(0, 12);
+        el.batchGrid.innerHTML = '';
+        if (!lines.length) {
+          el.batchGrid.innerHTML = '<p class="col-span-full text-xs text-slate-400">Enter at least one line above to generate a batch.</p>';
+          return;
+        }
+        lines.forEach((line, idx) => {
+          const card = document.createElement('div');
+          card.className = 'rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 p-3 flex flex-col items-center gap-2';
+          const c = document.createElement('canvas');
+          c.className = 'w-28 h-28 rounded-lg';
+          try {
+            const qr = QREncoder.encode(line, state.ecl);
+            drawQRToCanvas(qr, c, 150);
+          } catch (e) {}
+          const label = document.createElement('span');
+          label.className = 'text-xs text-slate-600 dark:text-slate-300 truncate w-full text-center font-medium';
+          label.textContent = line;
+          const dl = document.createElement('button');
+          dl.type = 'button';
+          dl.className = 'btn-spring text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer';
+          dl.textContent = 'Download PNG';
+          dl.addEventListener('click', () => {
+            const link = document.createElement('a');
+            link.download = `mineatlas-qr-${idx + 1}.png`;
+            link.href = c.toDataURL('image/png');
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast(`Downloaded batch item #${idx + 1}`);
+          });
+          card.appendChild(c);
+          card.appendChild(label);
+          card.appendChild(dl);
+          el.batchGrid.appendChild(card);
+        });
+      }
+
+      function switchMode(mode) {
+        state.mode = mode;
+        document.querySelectorAll('.mode-tab').forEach((t) => {
+          const active = t.getAttribute('data-mode') === mode;
+          t.classList.toggle('bg-indigo-600', active);
+          t.classList.toggle('text-white', active);
+          t.classList.toggle('shadow-xs', active);
+          t.classList.toggle('text-slate-600', !active);
+          t.classList.toggle('dark:text-slate-300', !active);
+        });
+        ['url', 'wifi', 'vcard', 'email'].forEach((m) => {
+          const panel = document.getElementById(`panel-${m}`);
+          if (panel) panel.classList.toggle('hidden', m !== mode);
+        });
+        renderQR(true);
+      }
+
+      function fallbackCopyText(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        let ok = false;
+        try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+        document.body.removeChild(ta);
+        return ok;
+      }
+
+      // Page Navigation
+      document.querySelectorAll('.page-nav-btn').forEach((btn) => {
+        btn.addEventListener('click', () => switchPage(btn.getAttribute('data-page')));
+      });
+      document.querySelectorAll('.go-page-btn').forEach((btn) => {
+        btn.addEventListener('click', () => switchPage(btn.getAttribute('data-go-page')));
+      });
+      document.querySelectorAll('.template-launch').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          switchPage('generator');
+          switchMode(btn.getAttribute('data-template-mode'));
+        });
+      });
+
+      // Theme Toggle
+      el.themeToggleBtn.addEventListener('click', () => {
+        document.documentElement.classList.toggle('dark');
+        showToast(document.documentElement.classList.contains('dark') ? 'Dark mode enabled' : 'Light mode enabled');
+      });
+
+      // Mode Tabs
+      document.querySelectorAll('.mode-tab').forEach((tab) => {
+        tab.addEventListener('click', () => switchMode(tab.getAttribute('data-mode')));
+      });
+
+      // Input Listeners
+      el.input.addEventListener('input', () => renderQR(false));
+      [el.utmSource, el.utmMedium, el.utmCampaign].forEach((i) => i.addEventListener('input', () => renderQR(false)));
+      [el.wifiSsid, el.wifiPass, el.wifiEnc, el.wifiHidden].forEach((i) => i.addEventListener('input', () => renderQR(false)));
+      [el.vcName, el.vcOrg, el.vcPhone, el.vcEmail, el.vcUrl].forEach((i) => i.addEventListener('input', () => renderQR(false)));
+      [el.emTo, el.emSub, el.emBody].forEach((i) => i.addEventListener('input', () => renderQR(false)));
+
+      el.utmToggleBtn.addEventListener('click', () => el.utmPanel.classList.toggle('hidden'));
+
+      el.batchRunBtn.addEventListener('click', () => {
+        renderBatch();
+        showToast('Batch QR codes generated');
+      });
+
+      el.input.addEventListener('keydown', (e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+          addHistoryItem(state.text);
+          showToast('Saved to history');
+        }
+      });
+
+      el.clearBtn.addEventListener('click', () => {
+        el.input.value = '';
+        el.utmSource.value = '';
+        el.utmMedium.value = '';
+        el.utmCampaign.value = '';
+        el.input.focus();
+        renderQR(false);
+      });
+
+      el.generateBtn.addEventListener('click', () => {
+        if (!state.text.trim()) {
+          showToast('Enter some content first');
+          return;
+        }
+        addHistoryItem(state.text);
+        showToast('Saved to history');
+      });
+
+      document.querySelectorAll('.preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          el.input.value = btn.getAttribute('data-preset') || '';
+          renderQR(true);
+        });
+      });
+
+      document.querySelectorAll('.dot-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.dotStyle = btn.getAttribute('data-dot') || 'square';
+          document.querySelectorAll('.dot-btn').forEach((b) => {
+            const active = b === btn;
+            b.classList.toggle('bg-white', active);
+            b.classList.toggle('dark:bg-slate-700', active);
+            b.classList.toggle('text-indigo-700', active);
+            b.classList.toggle('dark:text-white', active);
+            b.classList.toggle('shadow-xs', active);
+            b.classList.toggle('text-slate-600', !active);
+          });
+          renderQR(true);
+        });
+      });
+
+      document.querySelectorAll('.eye-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.eyeStyle = btn.getAttribute('data-eye') || 'square';
+          document.querySelectorAll('.eye-btn').forEach((b) => {
+            const active = b === btn;
+            b.classList.toggle('bg-white', active);
+            b.classList.toggle('dark:bg-slate-700', active);
+            b.classList.toggle('text-indigo-700', active);
+            b.classList.toggle('dark:text-white', active);
+            b.classList.toggle('shadow-xs', active);
+            b.classList.toggle('text-slate-600', !active);
+          });
+          renderQR(true);
+        });
+      });
+
+      el.sizeSelect.addEventListener('change', (e) => {
+        state.size = parseInt(e.target.value, 10) || 240;
+        renderQR(false);
+      });
+
+      document.querySelectorAll('.ecl-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.ecl = btn.getAttribute('data-ecl') || 'M';
+          document.querySelectorAll('.ecl-btn').forEach((b) => {
+            const active = b === btn;
+            b.classList.toggle('bg-white', active);
+            b.classList.toggle('dark:bg-slate-700', active);
+            b.classList.toggle('text-indigo-700', active);
+            b.classList.toggle('dark:text-white', active);
+            b.classList.toggle('shadow-xs', active);
+            b.classList.toggle('text-slate-600', !active);
+          });
+          renderQR(true);
+        });
+      });
+
+      el.badgeSelect.addEventListener('change', (e) => {
+        state.badge = e.target.value;
+        renderQR(true);
+      });
+
+      el.frameCaption.addEventListener('input', (e) => {
+        state.caption = e.target.value;
+        renderQR(false);
+      });
+
+      el.gradientToggle.addEventListener('change', (e) => {
+        state.gradient = e.target.checked;
+        el.fg2Wrap.classList.toggle('hidden', !state.gradient);
+        el.fg2Wrap.classList.toggle('flex', state.gradient);
+        renderQR(false);
+      });
+
+      function updateColorUI(fg, fg2, bg) {
+        state.fg = fg;
+        if (fg2) state.fg2 = fg2;
+        state.bg = bg;
+        el.fgColor.value = fg;
+        el.fg2Color.value = state.fg2;
+        el.bgColor.value = bg;
+        document.querySelectorAll('.swatch-btn').forEach((s) => {
+          const match = s.getAttribute('data-fg') === fg && s.getAttribute('data-bg') === bg;
+          s.classList.toggle('active', match);
+        });
+        renderQR(false);
+      }
+
+      document.querySelectorAll('.swatch-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          updateColorUI(btn.getAttribute('data-fg'), btn.getAttribute('data-fg2'), btn.getAttribute('data-bg'));
+        });
+      });
+
+      el.fgColor.addEventListener('input', (e) => updateColorUI(e.target.value, state.fg2, state.bg));
+      el.fg2Color.addEventListener('input', (e) => updateColorUI(state.fg, e.target.value, state.bg));
+      el.bgColor.addEventListener('input', (e) => updateColorUI(state.fg, state.fg2, e.target.value));
+
+      el.resetStyleBtn.addEventListener('click', () => {
+        state.size = 240;
+        state.ecl = 'M';
+        state.dotStyle = 'square';
+        state.eyeStyle = 'square';
+        state.badge = 'none';
+        state.caption = '';
+        state.gradient = false;
+        el.sizeSelect.value = '240';
+        el.badgeSelect.value = 'none';
+        el.frameCaption.value = '';
+        el.gradientToggle.checked = false;
+        el.fg2Wrap.classList.add('hidden');
+        el.fg2Wrap.classList.remove('flex');
+        document.querySelectorAll('.ecl-btn').forEach((b) => {
+          const active = b.getAttribute('data-ecl') === 'M';
+          b.classList.toggle('bg-white', active);
+          b.classList.toggle('dark:bg-slate-700', active);
+          b.classList.toggle('text-indigo-700', active);
+          b.classList.toggle('shadow-xs', active);
+          b.classList.toggle('text-slate-600', !active);
+        });
+        document.querySelectorAll('.dot-btn').forEach((b) => {
+          const active = b.getAttribute('data-dot') === 'square';
+          b.classList.toggle('bg-white', active);
+          b.classList.toggle('dark:bg-slate-700', active);
+          b.classList.toggle('text-indigo-700', active);
+          b.classList.toggle('shadow-xs', active);
+          b.classList.toggle('text-slate-600', !active);
+        });
+        document.querySelectorAll('.eye-btn').forEach((b) => {
+          const active = b.getAttribute('data-eye') === 'square';
+          b.classList.toggle('bg-white', active);
+          b.classList.toggle('dark:bg-slate-700', active);
+          b.classList.toggle('text-indigo-700', active);
+          b.classList.toggle('shadow-xs', active);
+          b.classList.toggle('text-slate-600', !active);
+        });
+        updateColorUI('#0f172a', '#06b6d4', '#ffffff');
+        showToast('Styles reset to defaults');
+      });
+
+      el.scanAnimBtn.addEventListener('click', () => {
+        state.scanFx = !state.scanFx;
+        el.scanLaserEl.classList.toggle('hidden', !state.scanFx);
+        el.scanAnimBtn.classList.toggle('bg-indigo-600', state.scanFx);
+        el.scanAnimBtn.classList.toggle('text-white', state.scanFx);
+      });
+
+      el.downloadPngBtn.addEventListener('click', () => {
+        if (!state.lastMatrix) return;
+        const link = document.createElement('a');
+        link.download = 'mineatlas-qr.png';
+        link.href = el.qrCanvas.toDataURL('image/png');
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        addHistoryItem(state.text);
+        showToast('Downloaded mineatlas-qr.png');
+      });
+
+      el.downloadSvgBtn.addEventListener('click', () => {
+        if (!state.lastMatrix) return;
+        const svg = buildSVGString(state.lastMatrix);
+        const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.download = 'mineatlas-qr.svg';
+        link.href = url;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        addHistoryItem(state.text);
+        showToast('Downloaded mineatlas-qr.svg');
+      });
+
+      el.copyImgBtn.addEventListener('click', () => {
+        if (!state.lastMatrix) return;
+        if (!navigator.clipboard || typeof ClipboardItem === 'undefined') {
+          showToast('Image copy unsupported here — use PNG/SVG download');
+          return;
+        }
+        el.qrCanvas.toBlob((blob) => {
+          if (!blob) return;
+          navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])
+            .then(() => showToast('QR image copied to clipboard'))
+            .catch(() => showToast('Clipboard blocked — use PNG/SVG download'));
+        }, 'image/png');
+      });
+
+      el.copyTextBtn.addEventListener('click', () => {
+        const text = state.text.trim();
+        if (!text) return;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text)
+            .then(() => showToast('Encoded text copied'))
+            .catch(() => showToast(fallbackCopyText(text) ? 'Encoded text copied' : 'Copy failed'));
+        } else {
+          showToast(fallbackCopyText(text) ? 'Encoded text copied' : 'Copy failed');
+        }
+      });
+
+      el.clearHistoryBtn.addEventListener('click', () => {
+        state.history = [];
+        saveHistory();
+        renderHistory();
+        showToast('History cleared');
+      });
+
+      // Initialize
+      loadHistory();
+      renderHistory();
+      if (window.lucide) window.lucide.createIcons();
+      renderQR(true);
+    })();
+  </script>
+</body>
+</html>
