@@ -73,3 +73,5 @@ The app is organized into four dedicated pages accessible from the top navigatio
 - **Tailwind CSS (3.4.17) & Lucide Icons (0.460.0)**: Responsive styling and iconography via CDN
 
 - **Browser `localStorage`**: Persistent recent QR history with safe fallback
+
+Here is our site! :  https://cropsecrack.github.io/MineAtlas-QRgenerator/
